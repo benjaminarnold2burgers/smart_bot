@@ -11,6 +11,7 @@ __pycache__
 .Python
 env
 venv
+.venv
 pip-log.txt
 pip-delete-this-directory.txt
 .tox
@@ -28,9 +29,12 @@ htmlcov
 
 # Ignore Massive Training Data & Logs
 # These are the likely culprits for "No space left on device"
-data/
-logs/
-models/
-Mesen/
-Mario Roms/
-staging/
+data
+logs
+models
+Mesen
+Mario Roms
+staging
+*.zip
+*.tar.gz
+*.iso
