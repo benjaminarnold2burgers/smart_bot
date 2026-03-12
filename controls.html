@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Controls</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            width: 100vw;
+            background-color: #000;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            font-family: 'Segoe UI', sans-serif;
+            color: white;
+            overflow: hidden;
+        }
+
+        /* Overlay */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+        }
+
+        .content {
+            position: relative;
+            z-index: 1;
+            padding: 40px;
+            height: 100%;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 2.5em;
+            text-align: center;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            overflow-y: auto;
+            padding-bottom: 20px;
+            flex-grow: 1; /* Allow grid to take available space */
+        }
+
+        /* Widget Styling */
+        .widget {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .widget:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.5);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .widget h2 {
+            margin-top: 0;
+            font-size: 1.4em;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .room-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-room {
+            padding: 5px 10px;
+            font-size: 0.8em;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .device-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .device-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .device-name {
+            font-size: 0.9em;
+            max-width: 60%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .light-buttons {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-light {
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.8em;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .btn-on {
+            background: rgba(76, 175, 80, 0.3);
+            color: #81c784;
+            border: 1px solid #81c784;
+        }
+
+        .btn-on:hover {
+            background: #4caf50;
+            color: white;
+            box-shadow: 0 0 10px #4caf50;
+        }
+
+        .btn-off {
+            background: rgba(244, 67, 54, 0.3);
+            color: #e57373;
+            border: 1px solid #e57373;
+        }
+
+        .btn-off:hover {
+            background: #f44336;
+            color: white;
+            box-shadow: 0 0 10px #f44336;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 40px;
+            left: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            text-decoration: none;
+            transition: all 0.2s;
+            z-index: 10;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(-5px);
+        }
+
+        /* Collapsible Section Styles */
+        .collapsible-header {
+            grid-column: 1 / -1;
+            font-size: 1.5em;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding-bottom: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            user-select: none;
+        }
+
+        .arrow-icon {
+            margin-right: 10px;
+            transition: transform 0.3s ease;
+            display: inline-block;
+        }
+
+        .collapsible-header.active .arrow-icon {
+            transform: rotate(90deg);
+        }
+
+        .collapsible-content {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-out, opacity 0.5s ease-out;
+            opacity: 0;
+        }
+
+        .collapsible-content.active {
+            max-height: 2000px; /* Increased max-height to ensure it fits */
+            opacity: 1;
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+    <div class="content">
+        <a href="/" class="back-btn">← Back to Dashboard</a>
+        <h1>All Room Controls</h1>
+
+        <!-- Debug Output -->
+        <div style="display:none;">
+            RAW DATA: {{ rooms_data }}
+        </div>
+
+        <div class="controls-grid">
+            {% if rooms_data %}
+                {% for room, devices in rooms_data.items() %}
+                    {% if room != "Unassigned" %}
+                    <div class="widget">
+                        <h2>
+                            {{ room }}
+                            <div class="room-controls">
+                                <button class="btn-room btn-on" onclick="controlLight('on', '{{ room | replace("'", "\\'") }}')">ALL ON</button>
+                                <button class="btn-room btn-off" onclick="controlLight('off', '{{ room | replace("'", "\\'") }}')">ALL OFF</button>
+                            </div>
+                        </h2>
+                        <div class="device-list">
+                            {% for device in devices %}
+                            <div class="device-row">
+                                <span class="device-name" title="{{ device }}">{{ device }}</span>
+                                <div class="light-buttons">
+                                    <button class="btn-light btn-on" onclick="controlLight('on', '{{ device | replace("'", "\\'") }}')">ON</button>
+                                    <button class="btn-light btn-off" onclick="controlLight('off', '{{ device | replace("'", "\\'") }}')">OFF</button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+
+                <!-- Unassigned Devices (Collapsible) -->
+                <!-- Debug: Unassigned count: {{ rooms_data.get("Unassigned", [])|length }} -->
+                {% if rooms_data.get("Unassigned") %}
+                <div class="collapsible-header" onclick="toggleUnassigned()">
+                    <span class="arrow-icon">▶</span> Unassigned Devices
+                </div>
+                <div class="collapsible-content" id="unassigned-content">
+                    {% for device in rooms_data["Unassigned"] %}
+                    <div class="widget">
+                        <h2>{{ device }}</h2>
+                        <div class="light-buttons" style="margin-top: auto;">
+                            <button class="btn-light btn-on" onclick="controlLight('on', '{{ device | replace("'", "\\'") }}')">ON</button>
+                            <button class="btn-light btn-off" onclick="controlLight('off', '{{ device | replace("'", "\\'") }}')">OFF</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+            {% else %}
+                <div style="grid-column: 1/-1; text-align: center; font-size: 1.5em; opacity: 0.7;">
+                    No rooms or devices found.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Reuse the background logic
+        function updateBackground() {
+            const timestamp = new Date().getTime();
+            const imageUrl = `https://source.unsplash.com/1920x1080/?nature,landscape&t=${timestamp}`;
+
+            const img = new Image();
+            img.onload = function() {
+                document.body.style.backgroundImage = `url('${imageUrl}')`;
+            };
+            img.src = imageUrl;
+        }
+
+        function controlLight(action, lightName) {
+            console.log(`Attempting to turn ${action} ${lightName}`);
+            fetch(`/control_light/${action}/${encodeURIComponent(lightName)}`)
+                .then(response => {
+                    if (response.ok) {
+                        console.log(`Success: Turned ${action} ${lightName}`);
+                    } else {
+                        console.error('Failed to control light');
+                    }
+                });
+        }
+
+        function toggleUnassigned() {
+            console.log("Toggling unassigned...");
+            const header = document.querySelector('.collapsible-header');
+            const content = document.getElementById('unassigned-content');
+
+            if (header && content) {
+                header.classList.toggle('active');
+                content.classList.toggle('active');
+            } else {
+                console.error("Could not find header or content elements");
+            }
+        }
+
+        updateBackground();
+    </script>
+</body>
+</html>

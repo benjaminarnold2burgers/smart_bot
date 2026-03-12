@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+.env
+
+# Project specific
+data/
+logs/
+models/
+Mesen/
+Mario Roms/
+
+# IDE
+.idea/
+.vscode/

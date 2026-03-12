@@ -1,0 +1,14 @@
+setuptools
+wheel
+opencv-python
+numpy<2.0
+mss
+pyautogui
+pygetwindow
+gymnasium
+stable-baselines3
+gym-super-mario-bros
+shimmy>=0.2.1
+flask
+tensorboard
+pandas

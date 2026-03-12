@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Info Dash</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            width: 100vw;
+            background-color: #000;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            transition: background-image 1s ease-in-out;
+            font-family: 'Segoe UI', sans-serif;
+            color: white;
+            overflow: hidden;
+            perspective: 1000px; /* Add perspective for 3D effects */
+        }
+
+        /* Overlay to make text readable */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+        }
+
+        /* View Container */
+        .view-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .view {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 40px;
+            box-sizing: border-box;
+            transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.6s ease-in-out;
+            transform-origin: center center;
+        }
+
+        #dashboard-view {
+            opacity: 1;
+            transform: scale(1);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 20px;
+            z-index: 2; /* Start on top */
+        }
+
+        #controls-view {
+            opacity: 0;
+            transform: scale(0.5); /* Start small (in the background) */
+            display: flex;
+            flex-direction: column;
+            z-index: 1; /* Start behind */
+            pointer-events: none; /* Prevent clicks when hidden */
+        }
+
+        /* Classes to toggle views */
+        .show-controls #dashboard-view {
+            opacity: 0;
+            transform: scale(1.5); /* Fly out towards user */
+            pointer-events: none;
+        }
+
+        .show-controls #controls-view {
+            opacity: 1;
+            transform: scale(1); /* Zoom in to normal */
+            pointer-events: auto;
+            z-index: 3; /* Bring to front */
+        }
+
+        /* Widget Styling */
+        .widget {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .widget:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.5);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .widget h2 {
+            margin-top: 0;
+            font-size: 1.4em;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Live Indicator Pulse */
+        .live-indicator {
+            width: 10px;
+            height: 10px;
+            background-color: #ff4444;
+            border-radius: 50%;
+            box-shadow: 0 0 0 0 rgba(255, 68, 68, 0.7);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 68, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(255, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 68, 68, 0); }
+        }
+
+        /* Camera Widget Specifics */
+        .camera-widget {
+            grid-column: span 1;
+            grid-row: span 1;
+        }
+
+        .video-container {
+            flex-grow: 1;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .video-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Weather Widget Specifics */
+        .weather-widget {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .weather-main {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .weather-temp {
+            font-size: 4em;
+            font-weight: bold;
+        }
+
+        .weather-icon {
+            width: 80px;
+            height: 80px;
+        }
+
+        .weather-details {
+            font-size: 1.2em;
+            line-height: 1.6;
+        }
+
+        .weather-location {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        /* Wind Widget Specifics */
+        .wind-widget {
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .compass {
+            position: relative;
+            width: 150px;
+            height: 150px;
+            border: 4px solid rgba(255,255,255,0.5);
+            border-radius: 50%;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .compass::after {
+            content: 'N';
+            position: absolute;
+            top: 5px;
+            font-weight: bold;
+            color: rgba(255,255,255,0.8);
+        }
+
+        .wind-arrow {
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-bottom: 60px solid #4fc3f7; /* Light Blue arrow */
+            transform-origin: bottom center;
+            transition: transform 1s ease-out;
+        }
+
+        .wind-info {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .wind-sub {
+            font-size: 1em;
+            opacity: 0.8;
+        }
+
+        /* Calendar & Tasks Widget Specifics */
+        .calendar-widget, .lights-widget, .security-widget {
+            overflow-y: auto; /* Scroll if too many items */
+        }
+
+        .event-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .event-item:last-child {
+            border-bottom: none;
+        }
+
+        .event-time {
+            font-weight: bold;
+            color: #4fc3f7;
+            margin-right: 15px;
+            min-width: 70px;
+        }
+
+        .event-summary {
+            flex-grow: 1;
+            text-align: right;
+        }
+
+        .no-events {
+            text-align: center;
+            opacity: 0.7;
+            margin-top: 20px;
+            font-style: italic;
+        }
+
+        /* Light Control Styles */
+        .light-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex-grow: 1;
+        }
+
+        .light-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 10px;
+            transition: background 0.2s;
+        }
+
+        .light-row:hover {
+            background: rgba(0,0,0,0.4);
+        }
+
+        .light-buttons {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-light {
+            border: none;
+            padding: 5px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .btn-on {
+            background: rgba(76, 175, 80, 0.3);
+            color: #81c784;
+            border: 1px solid #81c784;
+        }
+
+        .btn-on:hover {
+            background: #4caf50;
+            color: white;
+            box-shadow: 0 0 10px #4caf50;
+        }
+
+        .btn-off {
+            background: rgba(244, 67, 54, 0.3);
+            color: #e57373;
+            border: 1px solid #e57373;
+        }
+
+        .btn-off:hover {
+            background: #f44336;
+            color: white;
+            box-shadow: 0 0 10px #f44336;
+        }
+
+        .btn-all-rooms {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: all 0.2s;
+            width: 100%;
+            text-align: center;
+            text-decoration: none;
+            display: block;
+            box-sizing: border-box;
+        }
+
+        .btn-all-rooms:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: white;
+        }
+
+        /* Security Widget Styles */
+        .security-widget {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1); /* Default background */
+            transition: background-color 1s ease, border-color 1s ease;
+        }
+
+        .security-content {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%; /* Ensure full width */
+        }
+
+        .security-status-text {
+            font-size: clamp(1.5rem, 4vw, 3rem);
+            font-weight: bold;
+            text-transform: uppercase;
+            padding: 15px 30px;
+            border-radius: 15px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+
+            max-width: 90%;
+            white-space: nowrap;
+        }
+
+        .status-disarmed {
+            color: #4caf50;
+            border-color: #4caf50;
+            background: rgba(76, 175, 80, 0.2);
+            box-shadow: 0 0 20px rgba(76, 175, 80, 0.2);
+        }
+
+        .status-armed {
+            color: #f44336;
+            border-color: #f44336;
+            background: rgba(244, 67, 54, 0.2);
+            box-shadow: 0 0 20px rgba(244, 67, 54, 0.2);
+        }
+
+        .status-error {
+            color: #ff9800;
+            border-color: #ff9800;
+        }
+
+        /* Controls View Styles */
+        .controls-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            text-decoration: none;
+            transition: all 0.2s;
+            margin-right: 20px;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(-5px);
+        }
+
+        .controls-title {
+            font-size: 2.5em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin: 0;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            overflow-y: auto;
+            padding-bottom: 20px;
+            flex-grow: 1;
+        }
+
+        .room-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-room {
+            padding: 5px 10px;
+            font-size: 0.8em;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .device-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .device-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .device-name {
+            font-size: 0.9em;
+            max-width: 60%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .section-title {
+            grid-column: 1 / -1;
+            font-size: 1.5em;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+
+    <div class="view-container" id="view-container">
+        <!-- Dashboard View -->
+        <div class="view" id="dashboard-view">
+            <!-- Row 1 -->
+            <!-- Camera Widget -->
+            <div class="widget camera-widget">
+                <h2>Front Door <div class="live-indicator"></div></h2>
+                <div class="video-container">
+                    <img src="{{ url_for('video_feed') }}" class="video-feed" alt="Loading Camera Feed...">
+                </div>
+            </div>
+
+            <!-- Weather Widget -->
+            <div class="widget weather-widget">
+                <h2>Current Weather</h2>
+                <div class="weather-main">
+                    <img src="http://openweathermap.org/img/wn/{{ weather.icon }}@2x.png" alt="Weather Icon" class="weather-icon">
+                    <div class="weather-temp">{{ weather.temperature }}</div>
+                </div>
+                <div class="weather-details">
+                    <div>{{ weather.conditions }}</div>
+                    <div>Humidity: {{ weather.humidity }}</div>
+                    <div style="margin-top: 10px; font-size: 0.9em;">
+                        <div>Sunrise: {{ weather.sunrise }}</div>
+                        <div>Sunset: {{ weather.sunset }}</div>
+                    </div>
+                    <div class="weather-location">{{ weather.location }}</div>
+                </div>
+            </div>
+
+            <!-- Wind Widget -->
+            <div class="widget wind-widget">
+                <h2>Wind Conditions</h2>
+                <div class="compass">
+                    <div class="wind-arrow" style="transform: translateY(-30px) rotate({{ weather.wind_direction_deg + 180 }}deg);"></div>
+                </div>
+                <div class="wind-info">{{ weather.wind_speed }}</div>
+                <div class="wind-sub">{{ weather.wind_direction_str }}</div>
+            </div>
+
+            <!-- Row 2 -->
+            <!-- Work Schedule Widget -->
+            <div class="widget calendar-widget">
+                <h2>Work Schedule</h2>
+                {% if work_events %}
+                    {% for event in work_events %}
+                    <div class="event-item">
+                        <div class="event-time">{{ event.time }}</div>
+                        <div class="event-summary">{{ event.summary }}</div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="no-events">No upcoming work events.</div>
+                {% endif %}
+            </div>
+
+            <!-- Home Control Widget -->
+            <div class="widget lights-widget">
+                <h2>Home Control</h2>
+                <div class="light-list">
+                    {% if lights %}
+                        {% for room in lights %}
+                        <div class="light-row">
+                            <span>{{ room }}</span>
+                            <div class="light-buttons">
+                                <!-- Escaped single quotes for room name -->
+                                <button class="btn-light btn-on" onclick="controlLight('on', '{{ room | replace("'", "\\'") }}')">ON</button>
+                                <button class="btn-light btn-off" onclick="controlLight('off', '{{ room | replace("'", "\\'") }}')">OFF</button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="no-events">No rooms found.</div>
+                    {% endif %}
+                </div>
+                <button class="btn-all-rooms" onclick="showControls()">All Controls</button>
+            </div>
+
+            <!-- Security Widget -->
+            <div class="widget security-widget">
+                <h2>Security Status</h2>
+                <div class="security-content">
+                    <div id="security-status-btn"
+                         class="security-status-text
+                         {% if 'Disarmed' in security %}status-disarmed
+                         {% elif 'Armed' in security %}status-armed
+                         {% else %}status-error{% endif %}"
+                         onclick="toggleSecurity()">
+                        {{ security }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls View (Initially Hidden) -->
+        <div class="view" id="controls-view">
+            <div class="controls-header">
+                <button class="back-btn" onclick="showDashboard()">← Back</button>
+                <h1 class="controls-title">All Room Controls</h1>
+            </div>
+
+            <div class="controls-grid">
+                {% if rooms_data %}
+                    {% for room, devices in rooms_data.items() %}
+                        {% if room != "Unassigned" %}
+                        <div class="widget">
+                            <h2>
+                                {{ room }}
+                                <div class="room-controls">
+                                    <button class="btn-room btn-on" onclick="controlLight('on', '{{ room | replace("'", "\\'") }}')">ALL ON</button>
+                                    <button class="btn-room btn-off" onclick="controlLight('off', '{{ room | replace("'", "\\'") }}')">ALL OFF</button>
+                                </div>
+                            </h2>
+                            <div class="device-list">
+                                {% for device in devices %}
+                                <div class="device-row">
+                                    <span class="device-name" title="{{ device }}">{{ device }}</span>
+                                    <div class="light-buttons">
+                                        <button class="btn-light btn-on" onclick="controlLight('on', '{{ device | replace("'", "\\'") }}')">ON</button>
+                                        <button class="btn-light btn-off" onclick="controlLight('off', '{{ device | replace("'", "\\'") }}')">OFF</button>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+
+                    <!-- Unassigned Devices -->
+                    {% if rooms_data.get("Unassigned") %}
+                    <div class="section-title">Unassigned Devices</div>
+                    {% for device in rooms_data["Unassigned"] %}
+                    <div class="widget">
+                        <h2>{{ device }}</h2>
+                        <div class="light-buttons" style="margin-top: auto;">
+                            <button class="btn-light btn-on" onclick="controlLight('on', '{{ device | replace("'", "\\'") }}')">ON</button>
+                            <button class="btn-light btn-off" onclick="controlLight('off', '{{ device | replace("'", "\\'") }}')">OFF</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+
+                {% else %}
+                    <div style="grid-column: 1/-1; text-align: center; font-size: 1.5em; opacity: 0.7;">
+                        No rooms or devices found.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function updateBackground() {
+            const timestamp = new Date().getTime();
+            // Using Unsplash Source for nature images
+            const imageUrl = `https://source.unsplash.com/1920x1080/?nature,landscape&t=${timestamp}`;
+
+            const img = new Image();
+            img.onload = function() {
+                document.body.style.backgroundImage = `url('${imageUrl}')`;
+            };
+            // Fallback if Unsplash fails
+            img.onerror = function() {
+                 document.body.style.backgroundImage = `url('https://picsum.photos/1920/1080?random=${timestamp}')`;
+            };
+            img.src = imageUrl;
+        }
+
+        function controlLight(action, lightName) {
+            console.log(`Attempting to turn ${action} ${lightName}`);
+            fetch(`/control_light/${action}/${encodeURIComponent(lightName)}`)
+                .then(response => {
+                    if (response.ok) {
+                        console.log(`Success: Turned ${action} ${lightName}`);
+                    } else {
+                        console.error('Failed to control light', response.status);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error calling control light API:', error);
+                });
+        }
+
+        function toggleSecurity() {
+            const btn = document.getElementById('security-status-btn');
+            if (btn.innerText.includes('Disarmed')) {
+                btn.innerText = 'Armed Away';
+                btn.classList.remove('status-disarmed');
+                btn.classList.add('status-armed');
+            } else {
+                btn.innerText = 'Disarmed';
+                btn.classList.remove('status-armed');
+                btn.classList.add('status-disarmed');
+            }
+        }
+
+        function showControls() {
+            document.getElementById('view-container').classList.add('show-controls');
+        }
+
+        function showDashboard() {
+            document.getElementById('view-container').classList.remove('show-controls');
+        }
+
+        updateBackground();
+        setInterval(updateBackground, 600000);
+
+        // Reload page every 10 minutes to update weather data
+        setTimeout(function(){
+           window.location.reload(1);
+        }, 600000);
+    </script>
+</body>
+</html>

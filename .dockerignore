@@ -1,0 +1,36 @@
+# Ignore git data
+.git
+.gitignore
+.github
+
+# Ignore Python cache and environments
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+env
+venv
+pip-log.txt
+pip-delete-this-directory.txt
+.tox
+.coverage
+.cache
+.pytest_cache
+htmlcov
+.mypy_cache
+
+# Ignore IDE settings
+.idea
+.vscode
+*.swp
+*.swo
+
+# Ignore Massive Training Data & Logs
+# These are the likely culprits for "No space left on device"
+data/
+logs/
+models/
+Mesen/
+Mario Roms/
+staging/
